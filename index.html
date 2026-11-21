@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<title>공진자</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: one centered column. Header with 6-act progress rail and power comparison, then a single story card. */
+:root {
+  --bg: #0b1117;
+  --surface: #121b24;
+  --surface-2: #182430;
+  --line: #243445;
+  --fg: #e8eef3;
+  --mute: #92a4b5;
+  --hero: #62c9ff;
+  --hero-glow: rgba(98, 201, 255, 0.4);
+  --hero-ink: #06202e;
+  --alien: #ff5d7a;
+  --alien-glow: rgba(255, 93, 122, 0.45);
+  --display: "Black Han Sans", "Noto Sans KR", sans-serif;
+  --body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--body);
+  font-size: 17px;
+  line-height: 1.8;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  min-height: 100vh;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background-image: radial-gradient(120% 60% at 50% -10%, #14283a 0%, transparent 60%);
+  background-repeat: no-repeat;
+  transition: background-color 0.4s ease;
+}
+
+/* 화면 피격 붉은 플래시 효과 (3번 연출) */
+body.flash-red {
+  animation: flashRedAnim 0.6s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+@keyframes flashRedAnim {
+  0% { box-shadow: inset 0 0 100px var(--alien-glow); background-color: #260a12; }
+  100% { box-shadow: inset 0 0 0 transparent; background-color: var(--bg); }
+}
+
+/* 화면 정답 펄스 효과 (3번 연출) */
+body.pulse-cyan {
+  animation: pulseCyanAnim 0.7s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+@keyframes pulseCyanAnim {
+  0% { box-shadow: inset 0 0 80px var(--hero-glow); }
+  100% { box-shadow: inset 0 0 0 transparent; }
+}
+
+.app { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; position: relative; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--hero); outline-offset: 3px; }
+
+/* header */
+.hud { display: flex; flex-direction: column; gap: 12px; }
+.hud-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-size: 20px; letter-spacing: 0.04em; }
+.hud-right { display: flex; align-items: center; gap: 12px; }
+.act { color: var(--mute); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.act b { color: var(--hero); font-weight: 700; }
+
+/* 사운드 토글 버튼 (1번 기능) */
+.btn-sound {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.2s;
+}
+.btn-sound:hover { border-color: var(--hero); color: var(--hero); }
+.btn-sound.muted { opacity: 0.6; color: var(--mute); }
+
+.rail { display: flex; align-items: center; gap: 4px; }
+.grp { display: flex; flex: 1; gap: 2px; min-width: 0; }
+.seg { flex: 1; height: 6px; background: var(--line); border-radius: 1px; transition: background 0.3s ease; }
+.seg.done { background: var(--hero); }
+.seg.cur { background: var(--fg); }
+.flag { width: 9px; height: 9px; flex: none; transform: rotate(45deg); border: 1.5px solid var(--line); transition: all 0.3s; }
+.flag.saved { background: var(--hero); border-color: var(--hero); box-shadow: 0 0 8px var(--hero); }
+.power { display: grid; grid-template-columns: 5em 1fr 2.6em; align-items: center; gap: 4px 10px; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; transition: width 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.bar .h { background: var(--hero); box-shadow: 0 0 10px var(--hero); }
+.bar .b { background: var(--alien); width: 100%; }
+.power span:last-child { text-align: right; }
+
+/* card */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 28px clamp(18px, 4vw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+/* 화면 흔들림(Screen Shake) 효과 (3번 연출) */
+.card.shake {
+  animation: screenShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes screenShake {
+  10%, 90% { transform: translate3d(-3px, 0, 0); }
+  20%, 80% { transform: translate3d(5px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-7px, 0, 0); }
+  40%, 60% { transform: translate3d(7px, 0, 0); }
+}
+
+.eyebrow { color: var(--mute); font-size: 13px; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.2; }
+h2 { font-size: clamp(26px, 6vw, 34px); letter-spacing: 0.02em; }
+.art {
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  position: relative;
+  box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+}
+.art svg { display: block; width: 100%; height: auto; }
+
+/* 텍스트 및 대화문 스타일 */
+.scene, .txt { max-width: 34em; }
+.scene p, .txt p { margin: 0 0 0.95em; line-height: 1.95; color: #dbe5ec; }
+.scene p:last-child, .txt p:last-child { margin-bottom: 0; }
+.scene p.say, .txt p.say { color: var(--fg); padding-left: 14px; border-left: 3px solid var(--hero); font-weight: 500; }
+
+/* 타자기 커서 (3번 연출) */
+.typing-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 1.1em;
+  background: var(--hero);
+  vertical-align: -2px;
+  margin-left: 4px;
+  animation: blink 0.8s infinite;
+}
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+.q {
+  margin: 6px 0 0;
+  font-weight: 700;
+  font-size: 18.5px;
+  color: var(--hero);
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  letter-spacing: 0.02em;
+}
+
+.choices { display: flex; flex-direction: column; gap: 10px; }
+.choice {
+  display: grid;
+  grid-template-columns: 1.6em 1fr;
+  gap: 10px;
+  text-align: left;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 16px 18px;
+  font-size: 16.5px;
+  line-height: 1.6;
+  transition: border-color 0.15s, transform 0.15s, background-color 0.15s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.choice .k { color: var(--mute); font-variant-numeric: tabular-nums; font-weight: 700; }
+.choice:hover:not(:disabled) {
+  border-color: var(--hero);
+  transform: translateX(4px);
+  background: #1d2e3e;
+}
+.choice:disabled { cursor: default; opacity: 0.45; }
+
+/* 정답/오답 선택 연출 (3번 연출) */
+.choice.pick-ok {
+  opacity: 1;
+  border-color: var(--hero);
+  background: #112838;
+  box-shadow: 0 0 0 1px var(--hero), 0 0 28px -4px var(--hero);
+  animation: pulseOk 0.4s ease-out;
+}
+@keyframes pulseOk {
+  0% { transform: scale(0.98); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+.choice.pick-bad {
+  opacity: 1;
+  border-color: var(--alien);
+  background: #2a111a;
+  box-shadow: 0 0 0 1px var(--alien), 0 0 25px -4px var(--alien);
+}
+
+.result {
+  border-left: 3px solid var(--hero);
+  padding: 8px 0 8px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.result.bad { border-color: var(--alien); }
+.result .txt p { color: var(--fg); }
+.tag { font-family: var(--display); letter-spacing: 0.08em; font-size: 15px; color: var(--hero); }
+.result.bad .tag { color: var(--alien); }
+.saved-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--hero);
+  background: rgba(98, 201, 255, 0.1);
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(98, 201, 255, 0.3);
+}
+.saved-note::before { content: ""; width: 8px; height: 8px; background: var(--hero); transform: rotate(45deg); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 6px;
+  padding: 12px 22px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+.btn:hover { border-color: var(--fg); transform: translateY(-1px); }
+.btn.primary {
+  background: var(--hero);
+  color: var(--hero-ink);
+  border-color: var(--hero);
+  box-shadow: 0 2px 14px -3px var(--hero);
+}
+.btn.primary:hover { filter: brightness(1.15); box-shadow: 0 4px 20px -2px var(--hero); }
+.btn.danger { background: var(--alien); color: #2b0610; border-color: var(--alien); box-shadow: 0 2px 14px -3px var(--alien); }
+.btn.danger:hover { filter: brightness(1.15); }
+
+/* start / end */
+.wave { width: 100%; height: 60px; overflow: hidden; display: block; margin-inline: auto; }
+.wave g { animation: scroll 6s linear infinite; }
+@keyframes scroll { to { transform: translateX(-480px); } }
+.title-big { font-size: clamp(44px, 12vw, 72px); letter-spacing: 0.02em; }
+.lead { margin: 0; color: var(--mute); max-width: 52ch; font-size: 18px; line-height: 1.8; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rules li { border-top: 1px solid var(--line); padding-top: 10px; font-size: 14px; color: var(--mute); }
+.rules b { display: block; color: var(--fg); font-size: 22px; font-family: var(--display); font-weight: 400; font-variant-numeric: tabular-nums; }
+.stats { display: flex; gap: 28px; flex-wrap: wrap; background: var(--surface-2); padding: 18px 24px; border-radius: 6px; border: 1px solid var(--line); }
+.stats div { font-size: 14px; color: var(--mute); }
+.stats b { display: block; font-family: var(--display); font-weight: 400; font-size: 32px; color: var(--hero); font-variant-numeric: tabular-nums; }
+.skip-hint { font-size: 12px; color: var(--mute); opacity: 0.7; margin-top: -6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wave g { animation: none; }
+  .bar i, .choice { transition: none; }
+  .card.shake { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+// [제목, 상황, 질문, 정답, 정답 결과, 오답1, 실패1, 오답2, 실패2]
+const S = [
+// ACT 1 침공
+["갈라진 하늘",
+ "오후 세 시 십칠 분, 서울의 하늘이 소리 없이 갈라졌다. 구름 사이로 산만 한 함선이 천천히 내려오는 동안, 옥상에 서 있던 하준은 숨 쉬는 법을 잠시 잊었다. 휴대전화는 먹통이었고, 거리의 사람들은 모두 걸음을 멈춘 채 하늘만 올려다보고 있었다. “저게 대체 뭐야…” 누군가의 중얼거림이 바람에 실려 왔다. 그 순간 하준의 손끝이 웅웅 울기 시작했다. 어릴 적부터 숨겨 온 힘, 공진이 먼저 위험을 알리고 있었다.",
+ "하준의 첫 행동은?",
+ "이웃과 가족을 지하 대피소로 안내한다",
+ "“다들 지하로 가세요! 어서요!” 하준의 외침에 사람들이 비로소 움직이기 시작했다. 몇 분 뒤, 함선에서 쏟아진 붉은 빛줄기가 방금까지 사람들이 모여 있던 광장을 지워 버렸다. 하준은 조용히 주먹을 쥐었다. 첫 번째 선택이 수십 명의 목숨을 살린 것이다.",
+ "혼자 함선으로 날아가 맞선다", "하준은 이를 악물고 하늘로 솟구쳤다. 그러나 함선의 포대는 그가 가까워지기도 전에 먼저 그를 찾아냈다. 붉은 빛이 시야를 가득 채웠고, 하준은 아무것도 지키지 못한 채 어둠 속으로 떨어졌다.",
+ "상황을 영상으로 찍어 알리는 게 먼저라고 생각한다", "하준은 휴대전화를 높이 들어 하늘을 찍었다. “제발, 한 번만 올라가라…” 그러나 통신은 끝내 돌아오지 않았다. 사람들이 사태를 깨달았을 때는 이미 대피할 시간이 모두 사라진 뒤였다."],
+["지하철 2호선",
+ "지하철역은 대피한 시민들로 발 디딜 틈이 없었다. 아이의 울음소리와 낮은 기도 소리가 한데 뒤섞여 있었다. 그때, 개찰구 너머에서 날카로운 발톱 소리가 들려왔다. “…저기, 뭐가 있어요.” 한 아이가 떨리는 손으로 어둠을 가리켰다. 붉은 눈 두 쌍이 통로 끝에서 번뜩였다. 보스의 부하, 갈퀴사냥개였다. 하준의 손끝이 처음으로 환하게 켜졌다.",
+ "어떻게 맞서나?",
+ "비상등 전류에 공진해 좁은 통로에서 한 마리씩 상대한다",
+ "천장의 비상등이 깜빡이는 순간, 하준은 그 전류의 떨림에 숨을 맞추었다. 푸른 빛이 손바닥으로 흘러들었다. “한 마리씩이다. 너희는 이 좁은 길을 벗어나지 못해.” 좁은 통로가 사냥개의 속도를 가로막았고, 두 마리는 차례로 쓰러졌다.",
+ "있는 힘을 전부 개방해 한 번에 날려 버린다", "하준은 가진 힘을 한꺼번에 쏟아 냈다. 눈앞이 하얗게 번쩍였고, 곧 천장에서 굉음이 들려왔다. 갈라진 콘크리트가 쏟아져 내렸다. 사냥개는 쓰러졌지만, 하준도 잔해 속에 묻히고 말았다.",
+ "시민들 사이에 섞여 일단 달아난다", "하준은 두려움에 떠밀려 사람들 사이로 파고들었다. 그러나 사냥개는 오히려 그쪽으로 몰려갔다. “꺄아악!” 비명이 터져 나왔고, 대피소는 순식간에 아수라장이 되었다."],
+["떨리는 손",
+ "사냥개가 사라진 뒤에야 하준은 무릎이 꺾였다. 손이 멈추지 않고 떨렸고, 힘은 바닥까지 닳아 있었다. 그때 역의 모든 화면이 일제히 켜지며 거대한 그림자가 떠올랐다. “지구의 모든 에너지를, 일흔두 시간 안에 내놓아라.” 낮고 느릿한 목소리였다. 침략군의 우두머리, 칼바라크였다. 사람들은 숨을 죽였고, 하준은 떨리는 손을 가만히 내려다보았다.",
+ "지금 하준이 먼저 할 일은?",
+ "숨을 고르고 지금 낼 수 있는 힘의 한계를 정확히 확인한다",
+ "하준은 눈을 감고 천천히 숨을 들이쉬었다. 하나, 둘, 셋. 손의 떨림이 조금씩 잦아들었다. “지금의 나는, 여기까지다.” 낮게 중얼거리자 마음이 이상하리만치 맑아졌다. 자신의 한계를 정확히 아는 것, 그것이 오늘의 첫 수확이었다.",
+ "쉬지 않고 곧바로 다음 적을 찾아 나선다", "하준은 쉴 틈도 없이 다음 적을 찾아 일어섰다. 그러나 회복되지 않은 몸은 마음을 따라 주지 않았다. 첫 모퉁이를 돌기도 전에 다리가 풀렸고, 하준은 차가운 바닥에 쓰러졌다.",
+ "선언은 허풍이라 보고 무시한다", "“겁을 주려는 거겠지.” 하준은 선언을 흘려들었다. 그러나 그 하루 동안 아무것도 준비하지 못했다. 시계는 쉬지 않고 흘렀고, 남은 시간은 어느새 모자라 있었다."],
+["시민군 본부",
+ "폐체육관에 임시 본부가 차려졌다. 군복 차림의 사람들과 시민들이 한데 모여 벽에 걸린 화면을 바라보았다. 드론이 찍어 온 함선의 영상이었다. “보스는 이 왕좌의 방에 있다.” 지휘관이 낮게 말했다. 모두의 시선이 그 한 점에 꽂혔다. 하준의 가슴도 조급하게 뛰었다. 당장이라도 달려가고 싶었다.",
+ "하준의 결정은?",
+ "영상을 끝까지 분석해 보스의 약점부터 찾는다",
+ "하준은 영상을 처음부터 다시 돌려 보았다. 그리고 화면 한구석에서 눈을 멈추었다. “잠깐만요, 저 빛…” 보스의 가슴에서 일정한 박자로 깜빡이는 빛이 있었다. 세 번 깜빡이고, 잠시 쉬고, 다시 세 번. 하준은 그 리듬을 가슴에 새겼다.",
+ "지금 당장 혼자 침투한다", "“제가 먼저 들어가 볼게요.” 하준은 말릴 새도 없이 혼자 함선으로 향했다. 그러나 경계가 풀리지 않은 입구에서 그는 순식간에 포위되고 말았다.",
+ "군에게 전부 맡기고 대기한다", "“저희가 맡겠습니다. 기다리세요.” 하준은 그 말을 믿고 기다렸다. 그러나 군의 정면 공격은 첫 교전에서 무너졌다. 적에 대해 아는 것이 아무것도 없었기 때문이다."],
+["압도적인 패배",
+ "본부 상공이 붉게 물들었다. 칼바라크가 직접 내려온 것이다. 그가 손짓 한 번 하자 방벽이 증발하듯 사라졌고, 하준이 내지른 공진은 그의 몸에 닿자마자 삼켜졌다. “…이게, 전부냐.” 칼바라크의 목소리에는 실망조차 없었다. 하준은 깨달았다. 지금의 힘으로는 절대로 이길 수 없다는 것을. 건물 안에는 아직 숨어 있는 시민들이 있었다.",
+ "무엇을 택하나?",
+ "시민이 없는 방향으로 시선을 끌며 후퇴한다",
+ "하준은 일부러 눈에 띄는 방향으로 몸을 날렸다. “이쪽이다, 나를 봐!” 칼바라크의 시선이 따라오는 사이 시민들은 반대편으로 빠져나갔다. 하준은 가까스로 살아남았다. 그러나 가슴 한구석이 아렸다. 이 힘으로는 부족하다. 누군가의 가르침이 필요했다.",
+ "끝까지 정면으로 맞선다", "하준은 끝까지 물러서지 않았다. 그러나 한 번의 충돌로 충분했다. 하준의 힘은 고스란히 보스에게 흡수되었고, 그는 소리도 없이 쓰러졌다.",
+ "시민을 두고 혼자 도망친다", "하준은 등을 돌려 달렸다. 뒤에서 시민들의 비명이 들렸지만 돌아보지 않았다. 살아남았다. 그러나 그 선택은 두고두고 그를 따라다닐 것이다. 이야기는 여기서 끝난다."],
+// ACT 2 스승
+["낡은 정비소의 노인",
+ "하준은 쓰러지듯 폐정비소 안으로 들어섰다. 기름 냄새와 먼지 속에서 낡은 전등 하나가 희미하게 흔들렸다. “…오래 걸렸구나.” 어둠 속에서 지팡이를 짚은 노인이 걸어 나왔다. “네 손에서 나오는 파동, 공진이지? 힘은 좋은데, 쓰는 법이 너무 거칠어.” 박 사범이라고 했다. 노인의 눈은 이상하리만치 맑았다.",
+ "하준의 반응은?",
+ "정중히 이유를 묻고 사범이 내건 조건을 끝까지 듣는다",
+ "하준은 숨을 고르며 고개를 숙였다. “…제게 무엇을 원하십니까.” 사범이 희미하게 웃었다. “하나뿐이다. 남은 시간의 절반을 내게 맡겨라. 대신 네가 모르는 힘을 알려 주마.” 하준은 천천히 고개를 끄덕였다.",
+ "낯선 노인을 믿을 수 없다며 떠난다", "“죄송합니다. 지금은 모르는 분을 믿을 여유가 없어요.” 하준은 정비소를 나섰다. 그러나 홀로 걸은 길 끝에서 아무 방법도 찾지 못했고, 시간만 흘러갔다.",
+ "진짜 실력이 있는지 먼저 공격해서 시험한다", "“정말 그만한 실력이 있으신지 보여 주세요.” 하준이 손을 뻗었다. 사범은 한 걸음으로 그것을 흘려보내며 하준을 바닥에 눕혔다. “예의를 모르는 아이는 가르치지 않는다.” 정비소의 문이 닫혔다."],
+["듣는 법",
+ "첫 번째 수련은 뜻밖에도 단순했다. 눈을 감고 정비소 안의 모든 소리를 듣는 것. 전등의 떨림, 낡은 기계가 숨 쉬는 소리, 바람이 문틈을 지나가는 소리. 하준은 답답했다. 차라리 온 힘을 쏟아붓고 싶었다. “조급하구나.” 사범의 목소리가 조용히 들려왔다. “공진은 누르는 힘이 아니란다. 맞추는 힘이야.”",
+ "하준의 선택은?",
+ "힘을 빼고 주변의 박자에 호흡을 맞춘다",
+ "하준은 어깨의 힘을 천천히 풀었다. 그리고 전등의 떨림에 호흡을 맞추었다. 한 시간, 두 시간, 세 시간이 지났을 무렵, 손바닥에 작은 떨림이 닿았다. “…느껴져요.” 사범이 만족스러운 듯 고개를 끄덕였다. 하준의 파동이 처음으로 맑게 울렸다.",
+ "더 강하게 힘을 쏟아 박자를 억지로 끌어온다", "하준은 더 강하게 힘을 쏟아 박자를 억지로 끌어당겼다. 그러자 정비소의 모든 전기가 한꺼번에 터져 나갔다. “오늘은 여기까지다.” 사범은 조용히 수련을 중단시켰다.",
+ "너무 지루하다며 중간에 포기한다", "“이런 게 정말 도움이 되나요?” 하준은 중간에 눈을 뜨고 그대로 돌아섰다. 포기한 수련은 돌아오지 않았다. 보스에게 맞설 방법도 함께 사라졌다."],
+["초조한 밤",
+ "사흘째 밤이 깊었다. 아무리 노력해도 진전이 느껴지지 않았다. 사범은 규칙대로 잠자리에 들라고 했지만, 하준은 창가에 서서 멀리 불타는 서울을 바라보았다. 저 어딘가에 아직 사람들이 있다. 쉬고 있을 때가 아니었다. 지금이라도 나가서 수련을 이어 가야 하는 건 아닐까. 사범은 이미 잠든 듯했다.",
+ "어떻게 할까?",
+ "규칙대로 쉬고 아침에 오늘의 실패를 복기한다",
+ "하준은 마음을 눌러 앉히고 자리에 누웠다. 이튿날 아침, 지난 수련을 처음부터 다시 되짚어 보았다. “…제가 박자보다 앞서 달리고 있었네요.” 사범이 껄껄 웃었다. “이제야 보이느냐. 쉬는 것도 수련이란다.”",
+ "몰래 나가 밤새 과하게 수련한다", "하준은 몰래 문을 열고 밤길로 나섰다. 그리고 한계를 모른 채 힘을 쏟아냈다. 새벽녘, 하준은 찢어진 근육을 붙잡은 채 쓰러졌다. 회복에는 이틀이 필요했다.",
+ "진전이 없는 건 가르침이 틀려서라고 따진다", "“제대로 가르쳐 주신 게 맞습니까?” 하준의 목소리가 날카로웠다. 사범은 말없이 지팡이를 내려놓았다. “그렇다면 스스로 해 보거라.” 하준은 다시 혼자가 되었다."],
+["사범의 과거",
+ "사범은 오랫동안 말이 없었다. 그러다 낮은 목소리로 입을 열었다. “나도 한때는 공진자였다. 칼바라크와 맞붙었다가, 힘을 모두 잃었지.” 하준은 숨을 삼켰다. “그놈은 흡수한 힘을 가슴의 핵 하나에 모은다. 그 박자가 한 번만 어긋나면, 힘이 제 몸을 찢게 되지.” 하준은 영상 속의 빛, 세 번의 깜빡임을 떠올렸다.",
+ "이 정보를 어떻게 쓰나?",
+ "핵의 박자를 읽고 어긋나게 만드는 역위상을 먼저 익힌다",
+ "“그렇다면, 박자를 일부러 어긋나게 만들 수 있다면…” 하준이 중얼거렸다. 맞추는 힘의 반대, 역위상. 사범의 눈이 처음 보는 빛으로 반짝였다. “그걸 스스로 떠올렸구나. 좋다. 이제부터가 진짜 수련이다.”",
+ "곧바로 핵을 향해 최대 출력을 쏜다", "하준은 곧바로 핵을 향해 최대 출력의 파동을 쏘아 올렸다. 그러나 박자 없는 힘은 핵에게 오히려 좋은 먹이일 뿐이었다. 파동은 순식간에 빨려 들어갔다.",
+ "사범의 이야기가 거짓일지 모른다고 의심한다", "“그 이야기가 정말 사실일까요?” 의심이 한 번 고개를 들자 좀처럼 가라앉지 않았다. 하준은 시간을 허비했고, 결전은 아무런 준비 없이 시작되었다."],
+["사범과의 대련",
+ "마지막 시험이었다. 능력을 잃은 사범은 지팡이 하나만 든 채 하준 앞에 섰다. “오너라.” 그러나 쉽지 않았다. 사범의 움직임에는 힘이 없었는데도, 하준의 공격은 번번이 허공을 갈랐다. 힘이 아니라 리듬으로 싸우는 노인이었다. 하준은 처음으로 숨이 막혔다. 가슴이 거칠게 뛰었다.",
+ "어떻게 이길까?",
+ "사범의 호흡 리듬을 읽고 반 박자 늦춰 반격한다",
+ "하준은 한 걸음 물러나 사범의 숨소리를 들었다. 들숨, 그리고 아주 잠깐의 멈춤. 지금이다. 하준은 반 박자 늦게 손을 뻗었다. 역위상의 파동이 지팡이를 부드럽게 밀어냈고, 사범의 손에서 지팡이가 미끄러졌다. “…합격이다.” 사범이 웃었다.",
+ "힘으로 밀어붙여 단숨에 끝낸다", "하준은 힘으로 단숨에 끝내려 했다. 하지만 사범은 한 걸음 옆으로 비켜서며 그의 손목을 눌렀다. “아직도 모르겠느냐.” 수련은 처음부터 다시였다.",
+ "사범의 눈을 속이려 불시에 반칙 공격을 한다", "하준은 불시에 반칙 공격을 시도했다. 사범은 말없이 그것을 막아 내더니, 실망한 얼굴로 지팡이를 거두었다. “그 마음으로는 아무것도 가르칠 수 없다.” 신뢰는 돌아오지 않았다."],
+// ACT 3 각성
+["드론 편대",
+ "수련의 성과를 확인할 시간이 왔다. 사범이 정비소 깊은 곳에서 훈련용 드론 열두 대를 꺼내 놓았다. “이놈들은 저마다 다른 박자로 움직인단다.” 드론들이 윙 소리를 내며 하준을 에워쌌다. 하준은 천천히 숨을 골랐다. 이제는 알고 있었다. 서두를수록 박자는 멀어진다는 것을.",
+ "하준의 선택은?",
+ "드론마다 박자를 읽고 한 대씩 역위상으로 무력화한다",
+ "하준은 눈을 감고 드론 하나하나의 박자를 읽었다. 한 대, 또 한 대. 역위상의 파동이 닿을 때마다 드론은 조용히 멈추었다. 열두 대가 모두 멈추기까지 걸린 시간은 사 분. 하준은 이제 싸우는 것이 아니라, 조율하고 있었다.",
+ "전방위로 폭발을 일으켜 한꺼번에 쓸어버린다", "하준은 사방으로 폭발을 일으켜 한꺼번에 쓸어버리려 했다. 열 대가 부서졌지만, 반동으로 팔이 마비되었다. 남은 두 대가 그 틈을 놓치지 않았다.",
+ "드론을 피해 달아나며 시간을 끈다", "하준은 드론을 피해 이리저리 달아났다. 시간만 끌릴 뿐 아무것도 증명되지 않았다. “이 정도로는 안 되겠구나.” 사범이 고개를 저었다."],
+["공진의 대가",
+ "사범이 문득 정색하며 하준의 팔을 붙잡았다. 소매 아래로 푸른 선이 가늘게 번져 있었다. “보이느냐. 이게 공진의 대가다.” 하준은 말없이 팔을 내려다보았다. “몸이 받을 수 있는 만큼만 키울 수 있단다. 한도를 넘는 순간, 그 힘은 네 몸부터 태우지.”",
+ "하준의 대답은?",
+ "출력 게이지를 확인하고 80%에서 멈추기로 약속한다",
+ "하준은 고개를 끄덕였다. “넘지 않겠습니다. 팔십 퍼센트에서 반드시 멈추겠습니다.” 사범은 낡은 시계를 하준의 손목에 채워 주었다. 공진의 출력을 보여 주는 장치였다. “그 약속, 잊지 말거라.”",
+ "한계는 넘으라고 있는 것이니 무시한다", "“한계는 넘으라고 있는 거잖아요.” 하준은 웃으며 시계를 풀어 버렸다. 그러나 결전의 순간, 한계를 넘긴 하준의 몸이 힘보다 먼저 무너지고 말았다.",
+ "너무 위험하니 공진을 거의 쓰지 않겠다고 한다", "“그렇게 위험하다면, 공진은 거의 쓰지 않겠습니다.” 하준은 겁을 먹고 힘을 움츠렸다. 결전에서 그 힘은 보스에게 닿지도 못했다."],
+["두 명의 동료",
+ "어느 저녁, 정비소 문이 조심스럽게 열렸다. 낯선 두 사람이 서 있었다. “시민군 소속 유나예요. 소리를 다루는 능력자고요.” “민재입니다. 방패를 만들 수 있어요.” 침략군의 정찰을 피해 겨우 이곳을 찾아왔다고 했다. 유나가 하준을 똑바로 바라보며 말했다. “우리에게는 당신의 힘이 필요해요.”",
+ "하준의 선택은?",
+ "각자의 능력을 확인하고 역할을 나눠 함께 움직인다",
+ "하준은 두 사람의 능력을 차근차근 확인했다. 그리고 역할을 나누었다. 유나의 소리가 박자를 짚고, 민재의 방패가 틈을 열고, 하준의 역위상이 마무리한다. “해 볼 수 있겠어.” 세 사람의 조합이 처음으로 완성되었다.",
+ "혼자 싸우는 게 편하다며 거절한다", "“미안해요. 저는 혼자가 편해서.” 하준은 손을 내저었다. 두 사람은 말없이 정비소를 떠났다. 하준은 결국 홀로 함선에 올랐다가 쓰러졌다.",
+ "위험할 때 동료를 미끼로 쓰는 계획을 짠다", "하준은 위급할 때 동료를 미끼로 쓰는 계획을 짰다. 그 소문은 금세 퍼졌다. 시민군은 더 이상 하준을 따르지 않았다. 하준은 홀로 남았다."],
+["정찰대",
+ "함선 바깥 능선, 세 사람은 낮게 엎드려 숨을 죽였다. 저 멀리 부하들의 정찰대가 이동하고 있었다. 아직 일행을 발견하지는 못한 듯했다. “지금 치면 길이 열릴 거야.” 민재가 속삭였다. 유나는 고개를 저었다. “아직은 몰라요. 저들이 몇 명인지도.” 하준은 정찰대의 걸음에 시선을 고정했다.",
+ "어떻게 움직일까?",
+ "매복하며 정찰대의 이동 패턴과 교대 시간을 관찰한다",
+ "세 사람은 숨을 죽인 채 정찰대의 움직임을 지켜보았다. “…칠 분 간격이야. 매번 같은 길이야.” 하준이 낮게 말했다. 교대 시간의 틈에는 함선 하단 해치로 갈 수 있었다. 관찰은 가장 조용한 무기였다.",
+ "정찰대를 즉시 기습해 길을 연다", "하준은 정찰대를 기습해 길을 열려 했다. 그러나 비명 한 번에 함선 전체에 경보가 울려 퍼졌다.",
+ "못 본 척하고 큰길로 돌아간다", "“큰길로 돌아가자. 못 본 척하고.” 그러나 큰길에서 일행은 정찰대에게 들켰다. 포위당한 채 수련의 성과를 보여 줄 기회조차 얻지 못했다."],
+["사범의 마지막 선물",
+ "출발 전야, 정비소에는 낡은 전등 하나만이 희미하게 켜져 있었다. 사범이 지팡이를 들어 하준 앞에 내밀었다. “내게 남은 힘을 이 안에 모아 두었다.” 지팡이 끝이 은은하게 빛나고 있었다. “이것이 내 마지막이다. 대신 약속해라.” 사범의 숨이 눈에 띄게 얕았다. 하준은 그 모습을 오래 바라보았다.",
+ "하준의 대답은?",
+ "받되 사범을 안전한 지하 시설로 옮기고 반드시 돌아오겠다고 약속한다",
+ "하준은 지팡이를 두 손으로 받았다. “약속드리겠습니다. 사범님을 안전한 곳에 모시고, 반드시 돌아오겠습니다.” 사범은 오래 웃었다. 지팡이를 쥐는 순간, 하준의 공진이 한 단계 높아졌다. 이제 시작이었다.",
+ "혼자 짐을 지기 싫다며 선물을 거절한다", "“제가 어떻게 이걸 받습니까.” 하준은 선물을 밀어냈다. 그러나 결전에서 그 거절은 가장 큰 후회가 되었다.",
+ "받고 사범을 정비소에 남겨 둔 채 바로 떠난다", "하준은 지팡이를 받아 들고 서둘러 정비소를 나섰다. 사범은 홀로 남았다. 부하들이 정비소를 수색했고, 사범은 끝내 돌아오지 못했다."],
+// ACT 4 부하들
+["갑각병의 문",
+ "함선 외곽의 첫 번째 구역에 도착했다. 두꺼운 갑각을 두른 부하들이 문 앞을 지키고 있었다. 하준이 손을 뻗어 파동을 보내 보았지만, 파동은 갑각에 부딪혀 맥없이 튕겨 나왔다. “잠깐만요.” 유나가 귀를 기울이다가 속삭였다. “관절 쪽 박자가 느슨해요. 저기라면 통할 거예요.”",
+ "어떻게 돌파할까?",
+ "관절 틈의 박자에 맞춰 역위상 파동을 넣는다",
+ "하준은 갑각병의 관절 틈에 시선을 맞추었다. 느슨한 박자 하나하나에 맞춰, 역위상의 파동을 부드럽게 흘려보냈다. 갑각이 안쪽에서부터 흔들렸다. 세 명의 갑각병이 소리도 없이 무너졌다.",
+ "갑각을 부술 만큼 최대 출력으로 정면 돌파한다", "하준은 갑각을 부술 만큼의 최대 출력으로 정면 돌파를 시도했다. 그 순간 손목의 시계가 날카로운 경고음을 울렸다. 한계를 넘긴 하준은 그대로 쓰러졌다.",
+ "갑각병은 상대하지 않고 담을 넘는다", "하준은 갑각병을 상대하지 않고 담을 넘었다. 그러나 등 뒤를 비운 대가는 컸다. 갑각병들이 순식간에 일행을 포위했다."],
+["속삭임 군단",
+ "다음 구역에 들어서자, 귀에 낯선 노랫소리가 스며들었다. 속삭임 군단이었다. 웅웅거리는 소리가 머릿속을 무겁게 짓눌렀다. “…저 녀석, 믿을 수 없어.” 민재가 갑자기 하준을 노려보았다. “너야말로.” 하준도 모르게 맞받아쳤다. 서로가 적으로 보이기 시작했다. “정신 차려요!” 유나가 외쳤다.",
+ "어떻게 맞서나?",
+ "유나가 역위상 소리로 속삭임을 상쇄하게 하고 그 틈에 돌파한다",
+ "“제가 소리를 상쇄할게요. 그 틈에 지나가요!” 유나가 맑은 소리를 길게 뽑았다. 속삭임이 점점 희미해지고, 머릿속의 안개가 걷혔다. 하준은 새삼 깨달았다. 동료야말로 가장 큰 무기라는 것을.",
+ "귀를 막고 눈을 감은 채 앞으로만 돌진한다", "하준은 귀를 막고 눈을 감은 채 돌진했다. 앞이 보이지 않아 동료들과 부딪혔고, 속삭임이 그 틈으로 비집고 들어왔다.",
+ "확성기를 켜서 소리로 맞붙는다", "민재가 확성기를 켜 소리로 맞붙으려 했다. 그러나 소리가 소리를 키웠다. 속삭임은 오히려 더 강해졌다."],
+["인질",
+ "복도 끝, 시민 수십 명이 묶인 채 웅크리고 있었다. “사람들이에요!” 유나가 소리쳤다. “구해야 해요!” 하준도 달려가려다가 문득 멈추어 섰다. 무언가 이상했다. 사람들이 이토록 조용할 리가 없었다. 공진자의 감각이 낮게 경고하고 있었다.",
+ "하준의 판단은?",
+ "시민들에게서 파동이 느껴지지 않는 것을 확인하고 환영임을 간파한다",
+ "하준은 눈을 감고 파동을 읽었다. “…아니야. 저 사람들에게서는 아무 파동도 느껴지지 않아.” 환영이었다. 환영 뒤에 숨어 있던 부하들이 모습을 드러냈다. 하지만 일행은 이미 한 발 앞서 움직이고 있었다.",
+ "일단 구출이 먼저라며 뛰어든다", "“일단 구하자!” 하준은 환영을 향해 뛰어들었다. 그 순간 함정이 발동했다. 일행은 순식간에 서로 갈라지고 말았다.",
+ "인질이 위험하니 협상을 시도한다", "하준은 협상을 시도했다. “원하는 게 뭐지? 사람들을 풀어 줘.” 환영과 이야기하는 동안 후방에서 부하들이 소리 없이 일행을 포위했다."],
+["쌍검 렉사",
+ "바람이 먼저 몰아쳤다. 그리고 쌍검을 쥔 그림자가 번개처럼 나타났다. “내가 렉사다.” 부하 지휘관이 입꼬리를 올렸다. “네 눈으로는 나를 쫓지도 못해.” 사실이었다. 칼날이 지나간 자리에는 잔상만 남았고, 하준은 번번이 한 발 늦었다.",
+ "어떻게 상대할까?",
+ "민재의 방패로 좁은 공간을 만들어 움직임을 제한한다",
+ "“민재, 방패로 길을 좁혀 줘!” 민재가 방패를 세우자 좁은 공간이 만들어졌다. 렉사의 속도가 처음으로 죽었다. 하준의 파동이 칼날을 흔들었고, 렉사는 휘청이며 무릎을 꿇었다. “…이럴 수가.”",
+ "더 빠르게 움직여 속도로 대결한다", "하준은 속도에는 속도로 맞섰다. 그러나 속도는 렉사의 영역이었다. 하준은 몇 번이나 베이고 뒤로 밀려났다.",
+ "일행과 떨어져 혼자 렉사를 유인한다", "하준은 렉사를 혼자 유인하려 일행에게서 떨어졌다. 그러나 동료의 도움 없이 렉사를 상대하는 일은 너무 버거웠다."],
+["숨 고르기",
+ "부하들이 모두 쓰러졌다. 복도에 정적이 내려앉았다. 중앙의 승강기가 소리 없이 열렸다. 그 위에서는 칼바라크의 오른팔, 대장군 제르카가 기다리고 있었다. 일행은 모두 지쳐 있었다. 민재는 어깨로 숨을 쉬었고, 유나의 목소리는 갈라져 있었다. “…올라가야 하죠.” 유나가 힘없이 중얼거렸다.",
+ "올라가기 전에 무엇을 할까?",
+ "잠시 정비하고 서로의 상태와 출력 게이지를 점검한다",
+ "“잠깐만 쉬자. 상태부터 확인하고 가.” 민재는 방패를 보수했고, 유나는 목을 쉬게 했다. 하준은 손목의 시계를 보았다. 출력 게이지는 안정권이었다. 승강기에 오르기 전, 세 사람의 눈빛은 맑았다.",
+ "시간이 없으니 즉시 올라간다", "“시간이 없어. 바로 올라가자.” 지친 채 올라간 일행은 제르카의 첫 일격에 그대로 무너졌다.",
+ "하준 혼자 올라가 팀의 힘을 아낀다", "“너희는 쉬고 있어. 내가 올라갈게.” 하준은 혼자 승강기에 올랐다. 그러나 홀로 마주한 제르카는 하준의 힘을 통째로 복제해 버렸다."],
+// ACT 5 중간 보스
+["대장군 제르카",
+ "제르카는 거대한 장갑을 두른 전사였다. “네가 그 공진자냐.” 그가 손을 들자, 하준과 똑같은 푸른 파동이 방 안에 퍼졌다. 복제였다. 같은 파동이 맞부딪히자 벽이 흔들렸다. “내가 본 능력은, 내 것이 된다.” 제르카가 낮게 웃었다. 하준은 이를 악물었다.",
+ "어떻게 맞설까?",
+ "복제할 수 없는 것으로 맞선다. 동료와 연계해 파동을 번갈아 넣는다",
+ "“같은 능력이라면, 호흡으로 이기면 돼!” 하준과 동료들은 파동을 번갈아 겹쳐 넣었다. 제르카는 하준의 능력은 복제했지만 세 사람의 호흡까지는 복제하지 못했다. 파동이 조금씩 밀리기 시작했다.",
+ "같은 공진으로 출력을 올려 맞붙는다", "하준은 같은 공진으로 출력을 높여 맞붙었다. 그러나 복제된 공진은 하준보다 출력이 높았다. 정면 승부는 지고 말았다.",
+ "능력을 쓰지 않고 맨주먹으로 상대한다", "하준은 능력을 쓰지 않고 맨주먹으로 달려들었다. 그러나 주먹은 장갑에 부딪혀 맥없이 튕겨 나왔다."],
+["복제의 틈",
+ "몇 번의 합이 오간 뒤, 유나가 속삭였다. “제르카의 복제는 항상 반 박자 늦어요. 거울처럼 따라 하는 거라서.” 하준은 그 말을 가슴에 새겼다. 제르카가 같은 파동을 되돌려 보낼 때마다, 아주 미세한 지연이 있었다. 거울은 언제나 한 박자 뒤에서 움직이는 법이다.",
+ "어떻게 이용할까?",
+ "한 박자 어긋난 파동을 보내 복제본이 스스로 상쇄되게 한다",
+ "하준은 일부러 한 박자 어긋난 파동을 쏘아 보냈다. 제르카가 그것을 복제하는 순간, 어긋난 파동이 그의 몸 안에서 서로를 지워 나갔다. “이, 이게 무슨…!” 제르카의 장갑에 첫 번째 금이 갔다.",
+ "일단 후퇴해 새 전략을 세운다", "하준은 일단 후퇴해 새 전략을 세우려 했다. 그러나 후퇴하는 동안 제르카는 하준의 새 기술마저 복제해 버렸다.",
+ "속도를 올려 제르카가 따라 하지 못하게 한다", "하준은 속도를 올려 제르카가 따라 하지 못하게 하려 했다. 그러나 빠른 만큼 출력 게이지가 급격히 닳았다. 하준은 한계에 닿았다."],
+["달콤한 거래",
+ "제르카가 무릎 꿇은 하준에게 몸을 숙였다. “항복해라. 그러면 네 가족과 이 도시를 살려 주마.” 그의 목소리는 달콤했다. 그런데 하준은 이상한 점을 느꼈다. 제르카의 시선이 자꾸 자신의 가슴께를 향했다. 어딘가 시간에 쫓기는 사람의 눈이었다.",
+ "하준의 대답은?",
+ "제안이 거짓임을 알고 거절하되 제르카가 서두르는 이유를 읽어 낸다",
+ "“…거짓말이군요.” 하준이 고개를 들었다. 제르카의 코어가 불안정하게 깜빡이고 있었다. 오래 버티면 스스로 무너질 상태였다. 허세였다. 하준은 낮게 숨을 내쉬었다. 시간은 이제 하준의 편이었다.",
+ "가족을 위해 제안을 수락한다", "“…정말, 그렇게 해 주신다면.” 하준은 가족을 생각하며 제안을 받아들였다. 그러나 항복하는 순간, 제르카의 마음은 달라졌다. 약속은 지켜지지 않았다.",
+ "분노해서 이성을 잃고 달려든다", "“가족을 입에 올리지 마!” 하준의 눈이 붉게 달아올랐다. 분노가 섞인 파동은 박자가 흐트러졌고, 제르카에게 쉽게 읽히고 말았다."],
+["코어",
+ "제르카의 장갑이 쩍 하고 갈라졌다. 그 사이로 붉은 코어가 드러났다. 함선과 이어진 에너지의 중심이었다. “…그만, 그만둬라.” 제르카가 신음처럼 말했다. 코어는 아슬아슬하게 깜빡이고 있었다. “그걸 부수면 이 함선이 모두 터진다.” 하준은 손을 멈추었다.",
+ "어떻게 끝낼까?",
+ "코어를 부수지 않고 역위상으로 에너지만 정지시킨다",
+ "하준은 코어를 부수는 대신 역위상의 파동을 조용히 흘려보냈다. 붉은 빛이 한 번 일렁이더니 폭발 없이 꺼져 들어갔다. 쓰러지는 제르카가 중얼거렸다. “…왕을… 막아라.”",
+ "코어를 한 번에 부숴 끝낸다", "하준은 코어를 한 번에 부숴 끝내려 했다. 그 순간, 연쇄 폭발이 방 전체를 삼켜 버렸다.",
+ "코어는 무시하고 장갑만 계속 공격한다", "하준은 코어를 무시하고 장갑만 계속 공격했다. 그러는 사이 코어가 재충전되었고, 붉은 빛이 다시 하준을 향해 쏟아졌다."],
+["왕좌 앞에서",
+ "승강기 문이 열렸다. 그 너머에서 낮고 깊은 목소리가 울려 퍼졌다. “오라, 공진자.” 하준은 사범의 지팡이를 꽉 쥐었다. 그때, 손잡이 안쪽에 작은 글자가 새겨져 있는 것을 발견했다. ‘핵의 박자는 세 번, 쉼. 쉬는 곳이 문이다.’ 사범의 글씨였다. 하준은 잠시 눈을 감았다.",
+ "준비는 어떻게 할까?",
+ "메모를 팀과 공유하고 쉬는 박의 타이밍을 같이 확인한다",
+ "“다들 이것 좀 봐 줘.” 하준은 메모를 동료들에게 보여 주었다. 세 사람은 같은 박자를 세어 보았다. 하나, 둘, 셋, 쉼. 이제 문을 열 시간이었다.",
+ "메모는 무시하고 바로 돌진한다", "하준은 메모를 무시하고 문을 향해 돌진했다. 박자를 모른 채 문을 연 하준은 첫 합에서 크게 밀려났다.",
+ "동료는 위험하니 두고 혼자 들어간다", "“너희는 여기 있어. 위험하니까.” 하준은 혼자 안으로 들어갔다. 그러나 박자를 읽고, 막고, 치는 세 가지를 홀로 동시에 해낼 수는 없었다."],
+// ACT 6 최후의 결전
+["왕좌의 방",
+ "왕좌의 방은 생각보다 고요했다. 왕좌에 앉은 칼바라크의 주변으로 수많은 능력의 잔상이 별처럼 떠다녔다. “너는 내가 삼킨 수천 중 하나가 될 것이다.” 낮고 느릿한 목소리였다. 하준은 지팡이를 쥔 손에 힘을 주었다. 이길 수 없다는 두려움이 가슴 깊은 곳에서 고개를 들었다.",
+ "첫 수는?",
+ "대화로 시간을 벌며 핵의 박자를 눈으로 확인한다",
+ "“…그 전에 하나만 묻겠다. 너는 왜 우리의 에너지를 원하지?” 하준은 일부러 대화를 이어 갔다. 칼바라크는 오만하게 길게 말했고, 그동안 하준은 핵을 지켜보았다. 세 번의 빛, 그리고 쉬는 간격은 정확히 1.8초였다.",
+ "선제공격으로 끝내려 한다", "하준은 선제공격으로 끝내려 했다. 그러나 선공은 이미 읽혀 있었다. 칼바라크는 하준의 에너지를 그대로 되돌려 보냈다.",
+ "도발해서 분노를 유도한다", "“늙은 왕이 겁이 많구나.” 하준은 도발했다. 분노한 칼바라크는 한 손짓으로 방을 쓸어 버렸다."],
+["능력의 폭풍",
+ "칼바라크가 손을 들어 올렸다. 불꽃과 중력, 시간 지연과 정신 파동이 한꺼번에 일행을 덮쳤다. 하나하나가 한 도시를 무너뜨릴 만한 힘이었다. “하나씩 막아서는 안 돼!” 민재가 외쳤다. 이 모든 것을 정면으로 받아 낼 방법은 없었다. 하준은 이를 악물었다.",
+ "어떻게 버틸까?",
+ "민재가 방패로 막고 유나가 박자 신호를 주며, 하준은 핵의 쉼에만 집중한다",
+ "“민재, 막아 줘! 유나, 박자를 알려 줘!” 방패가 갈라져 가는 사이 유나의 목소리가 쉬는 박을 짚어 주었다. 하준은 모든 공격에서 눈을 돌려 오직 핵의 쉼에만 집중했다. 한 걸음, 또 한 걸음, 핵이 가까워졌다.",
+ "모든 공격을 하나씩 정면으로 막아 내려 한다", "하준은 모든 공격을 정면으로 막아 내려 했다. 그러나 수천 개의 능력은 끝이 없었다. 손목의 게이지가 어느새 팔십을 넘어서 있었다.",
+ "회피에만 집중하며 반격 기회를 기다린다", "하준은 회피에만 집중하며 반격의 기회를 기다렸다. 그러나 회피하던 일행은 어느새 방 한쪽 구석으로 몰려 있었다."],
+["단 한 번의 기회",
+ "핵의 박자가 또렷이 보였다. 세 번 울리고, 쉬고. 하지만 역위상은 정확히 쉬는 박에 단 한 번밖에 넣을 수 없었다. 실패하면 하준의 힘은 모두 핵에게 흡수된다. 출력 게이지는 안정권을 훌쩍 넘고 있었다. 손끝이 떨렸다. “…할 수 있어.” 하준이 낮게 중얼거렸다.",
+ "어떻게 쏠까?",
+ "동료들과 신호를 맞춰 동시에 박을 센 뒤 정확한 순간에 쏜다",
+ "“셋을 세고, 쉼에서 쏜다. 같이 세 줘.” 하준이 말했다. 하나, 둘, 셋, 쉼. 세 사람의 호흡이 한 점에서 만났다. 핵의 박자가 처음으로 흔들리기 시작했다.",
+ "기회를 놓칠까 봐 지금 당장 쏜다", "기회를 놓칠까 두려운 마음에 하준은 서둘러 쏘고 말았다. 박이 반 박 앞서 있었다. 역위상은 그대로 핵의 먹이가 되었다.",
+ "위험이 크니 포기하고 후퇴한다", "“안 돼, 너무 위험해. 물러나자.” 일행은 뒤로 물러섰다. 그 등 뒤로 칼바라크의 승리 선언이 길게 울려 퍼졌다."],
+["흔드는 말",
+ "핵이 흔들리기 시작하자, 칼바라크의 목소리가 한층 낮아졌다. “그 늙은이는 이미 죽었다.” 하준의 숨이멎었다. “네가 두고 왔으니까.” 가슴 한가운데가 무너지는 듯했다. 하준의 파동이 순간 흐트러졌다. 손에서 지팡이가 미세하게 떨렸다.",
+ "하준의 선택은?",
+ "사범의 호흡을 떠올려 마음을 가라앉히고 파동을 다시 맞춘다",
+ "“…아니야.” 하준은 눈을 감았다. 들숨, 그리고 멈춤. 사범과의 대련이 떠올랐다. 하준의 파동이 다시 맑게 울렸다. “약속은 아직 끝나지 않았어.” 하준은 천천히 눈을 떴다.",
+ "분노로 최대 출력을 쏟아 낸다", "“입 다물어!” 하준은 분노로 최대 출력을 쏟아 냈다. 그러나 분노가 박자를 깨뜨렸다. 칼바라크는 비웃으며 한 손으로 파동을 받아 냈다.",
+ "귀를 막고 아무 소리도 듣지 않으려 한다", "하준은 귀를 막고 아무 소리도 듣지 않으려 했다. 그러나 귀를 막은 순간, 쉬는 박도 함께 사라졌다."],
+["하늘로 흘려보내기",
+ "핵이 쉬는 박에 들어왔다. 지금이었다. 하준의 역위상이 핵을 부드럽게 감쌌다. 핵은 흡수한 에너지의 폭주 직전이었다. “…부수면, 안 되는 거죠?” 하준이 지팡이를 쥔 채 중얼거렸다. 이대로 부수면 함선은 서울 위로 추락한다. 하준은 숨을 깊게 들이쉬었다.",
+ "마지막 선택은?",
+ "핵을 부수지 않고 에너지를 하늘 위로 천천히 흘려보낸다",
+ "하준은 핵을 부수는 대신 에너지가 흐를 길을 열어 주었다. 빛줄기가 함선을 뚫고 구름 위로 천천히 사라졌다. 칼바라크의 능력이 빠져나가자, 그는 평범한 존재가 되어 무릎을 꿇었다. 함선은 조용히 떠오르더니, 지구를 떠났다. 하준은 지팡이를 쥔 채 웃었다. “…끝났어요, 사범님.”",
+ "핵을 있는 힘껏 부숴 승부를 끝낸다", "하준은 핵을 있는 힘껏 부수었다. 그 순간 연쇄 폭발이 함선을 두 동강 냈다. 추락하는 함선 아래에는 서울이 있었다.",
+ "핵의 에너지를 전부 자신이 흡수한다", "하준은 핵의 에너지를 전부 자신의 몸으로 받아들였다. 그러나 몸이 받아들일 수 있는 양이 아니었다. 푸른 선이 온몸을 태우며 번졌다."]
+];
+
+/* ---------- 읽기 편하게: 문장을 짧은 문단으로 나눈다 ---------- */
+function paras(t) {
+  const raw = (t.match(/.+?[.?!…]+[”’]?(?=\s|$)|.+$/g) || [t]).map((s) => s.trim());
+  const ss = [];
+  let buf = "";
+  raw.forEach((s) => {
+    buf = buf ? buf + " " + s : s;
+    if ((buf.match(/“/g) || []).length <= (buf.match(/”/g) || []).length) { ss.push(buf); buf = ""; }
+  });
+  if (buf) ss.push(buf);
+  const out = [];
+  let cur = "";
+  const flush = () => { if (cur) { out.push(`<p>${cur}</p>`); cur = ""; } };
+  ss.forEach((s) => {
+    if (s.startsWith("“")) { flush(); out.push(`<p class="say">${s}</p>`); }
+    else if (cur && (cur + " " + s).length > 70) { flush(); cur = s; }
+    else cur = cur ? cur + " " + s : s;
+  });
+  flush();
+  return out.join("");
+}
+
+/* ---------- 1번: Web Audio API 무에셋 공진 사운드 엔진 ---------- */
+let audioCtx = null;
+let soundEnabled = true;
+
+try {
+  const savedSound = localStorage.getItem("gongjin-sound");
+  if (savedSound !== null) soundEnabled = savedSound === "true";
+} catch (e) {}
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+const Sound = {
+  // 버튼 마우스 오버 / 선택 전환 시 은은한 공진 주파수
+  hover() {
+    if (!soundEnabled) return;
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.04);
+    gain.gain.setValueAtTime(0.015, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.04);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.05);
+  },
+
+  // 버튼 클릭 시 똑딱 펄스
+  click() {
+    if (!soundEnabled) return;
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.08);
+  },
+
+  // 정답 / 공진 조율 성공: 영롱한 4화음 아르페지오 (E maj9)
+  correct() {
+    if (!soundEnabled) return;
+    initAudio();
+    const notes = [329.63, 415.30, 493.88, 659.25]; // E4, G#4, B4, E5
+    notes.forEach((freq, idx) => {
+      const startTime = audioCtx.currentTime + idx * 0.07;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.06, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.5);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + 0.55);
+    });
+  },
+
+  // 오답 / 타격 피격: 디스토션 저음 하강 펄스 + 충격음
+  wrong() {
+    if (!soundEnabled) return;
+    initAudio();
+    const t = audioCtx.currentTime;
+    
+    // 1. 묵직한 베이스 킥
+    const osc1 = audioCtx.createOscillator();
+    const gain1 = audioCtx.createGain();
+    osc1.type = "sawtooth";
+    osc1.frequency.setValueAtTime(140, t);
+    osc1.frequency.exponentialRampToValueAtTime(35, t + 0.35);
+    gain1.gain.setValueAtTime(0.18, t);
+    gain1.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    osc1.connect(gain1);
+    gain1.connect(audioCtx.destination);
+    osc1.start(t);
+    osc1.stop(t + 0.45);
+
+    // 2. 불협화음 노이즈
+    const osc2 = audioCtx.createOscillator();
+    const gain2 = audioCtx.createGain();
+    osc2.type = "square";
+    osc2.frequency.setValueAtTime(82, t);
+    osc2.frequency.linearRampToValueAtTime(65, t + 0.25);
+    gain2.gain.setValueAtTime(0.08, t);
+    gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    osc2.connect(gain2);
+    gain2.connect(audioCtx.destination);
+    osc2.start(t);
+    osc2.stop(t + 0.35);
+  },
+
+  // 체크포인트 도달 시 신비로운 벨소리
+  checkpoint() {
+    if (!soundEnabled) return;
+    initAudio();
+    const notes = [587.33, 880.00, 1174.66]; // D5, A5, D6
+    notes.forEach((freq, idx) => {
+      const startTime = audioCtx.currentTime + idx * 0.12;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.07, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.7);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + 0.75);
+    });
+  },
+
+  // 엔딩 승리 팡파르 화음
+  ending() {
+    if (!soundEnabled) return;
+    initAudio();
+    const chords = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99];
+    chords.forEach((freq, idx) => {
+      const startTime = audioCtx.currentTime + idx * 0.1;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.05, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.2);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + 1.3);
+    });
+  }
+};
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  try { localStorage.setItem("gongjin-sound", String(soundEnabled)); } catch (e) {}
+  if (soundEnabled) {
+    Sound.click();
+  }
+  renderHudOnly();
+}
+
+/* ---------- 일러스트 (SVG) ---------- */
+const C = { h: "#62c9ff", a: "#ff5d7a", m: "#ffb866", v: "#a99bff", t: "#6fe0b5", i0: "#0a0f14", i1: "#101a24", i2: "#1d2b3a", g: "#92a4b5" };
+const SKY = [["#3a1233", "#0b1117"], ["#2e2314", "#0b1117"], ["#0d3340", "#0b1117"], ["#2a1450", "#0b1117"], ["#3d0f22", "#0b1117"], ["#1a1a3d", "#0b1117"], ["#2a6a8c", "#0b1117"]];
+const bg = (a) => `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SKY[a][0]}"/><stop offset="1" stop-color="${SKY[a][1]}"/></linearGradient>${[["gH", C.h], ["gA", C.a], ["gM", C.m]].map(([id, c]) => `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity=".9"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}<linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.a}" stop-opacity=".55"/><stop offset="1" stop-color="${C.a}" stop-opacity=".05"/></linearGradient></defs><rect width="720" height="300" fill="url(#sk)"/>`;
+const stars = () => [[40, 30], [120, 70], [200, 20], [290, 55], [380, 25], [470, 60], [560, 18], [640, 48], [690, 90], [80, 110], [330, 95], [520, 100]].map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${k % 3 ? 1 : 1.7}" fill="#e8eef3" opacity=".6"/>`).join("");
+const ground = () => `<rect y="250" width="720" height="50" fill="${C.i0}"/><rect y="250" width="720" height="2" fill="${C.i2}"/>`;
+const city = (ruin, fire) => {
+  let s = "", x = -10;
+  [50, 38, 64, 44, 56, 40, 70, 46, 52, 60, 42, 58, 48, 44].forEach((w, k) => {
+    let h = 70 + ((k * 37) % 5) * 24;
+    if (ruin) h = Math.max(36, h - 30 - ((k * 53) % 4) * 14);
+    const y = 250 - h;
+    s += ruin
+      ? `<polygon points="${x},250 ${x},${y + 8} ${x + w * 0.3},${y} ${x + w * 0.55},${y + 18} ${x + w},${y + 6} ${x + w},250" fill="${C.i1}"/>`
+      : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C.i1}"/>`;
+    for (let r = 0; r < Math.floor(h / 22); r++) if (!ruin || (r + k) % 3 === 0) s += `<rect x="${x + 8 + ((r * 13 + k * 7) % (w - 18))}" y="${y + 12 + r * 20}" width="5" height="7" fill="${C.m}" opacity=".5"/>`;
+    x += w + 2;
+  });
+  if (fire) s += `<ellipse cx="200" cy="250" rx="150" ry="46" fill="url(#gA)"/><ellipse cx="540" cy="250" rx="170" ry="50" fill="url(#gA)"/>`;
+  return s;
+};
+const ship = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-190 0 Q-120 -48 0 -52 Q120 -48 190 0 Q120 40 0 52 Q-120 40 -190 0Z" fill="#150f22" stroke="${C.a}" stroke-opacity=".5"/>${[-130, -80, -30, 30, 80, 130].map((l) => `<circle cx="${l}" cy="${Math.abs(l) < 60 ? 30 : 22}" r="4" fill="${C.a}"/>`).join("")}<ellipse cx="0" cy="-30" rx="46" ry="14" fill="${C.a}" opacity=".25"/></g>`;
+const beam = (x, y, w = 80) => `<polygon points="${x - 14},${y} ${x + 14},${y} ${x + w},250 ${x - w},250" fill="url(#bm)"/>`;
+const BODY = "M-14 -84 L14 -84 L18 -40 L12 0 L3 0 L0 -30 L-3 0 L-12 0 L-18 -40Z";
+const P = (x, y, s, col, ex = "", lean = 0, fl = 1) => `<g transform="translate(${x} ${y}) scale(${s * fl} ${s}) rotate(${lean})"><circle cy="-98" r="11" fill="${C.i0}" stroke="${col}" stroke-width="2.2"/><path d="${BODY}" fill="${C.i0}" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>${ex}</g>`;
+const hero = (x, y = 250, s = 1, g = 1, lean = 0, col = C.h, fl = 1) => { const gr = col === C.a ? "gA" : "gH"; return P(x, y, s, col, `<path d="M15 -78 L40 -94" stroke="${col}" stroke-width="5" stroke-linecap="round"/><circle cx="45" cy="-97" r="${10 + g * 8}" fill="url(#${gr})"/><circle cx="45" cy="-97" r="${16 + g * 8}" fill="none" stroke="${col}" stroke-opacity=".55"/><circle cx="45" cy="-97" r="${26 + g * 14}" fill="none" stroke="${col}" stroke-opacity=".25"/>`, lean, fl); };
+const mentor = (x, y = 250, s = 1, fl = 1, op = 1) => `<g opacity="${op}">${P(x, y, s, C.m, `<path d="M24 -58 L32 0" stroke="${C.m}" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="-60" r="11" fill="url(#gM)"/>`, 5, fl)}</g>`;
+const yuna = (x, y = 250, s = 1, fl = 1) => P(x, y, s, C.v, `<path d="M24 -90 Q38 -80 24 -68 M34 -98 Q56 -80 34 -60 M44 -106 Q74 -80 44 -52" fill="none" stroke="${C.v}" stroke-width="2.2" stroke-linecap="round"/>`, 0, fl);
+const minjae = (x, y = 250, s = 1, fl = 1, big = 0) => P(x, y, s, C.t, `<path d="M26 -${96 + big * 10} L${54 + big * 14} -84 V-34 Q${54 + big * 14} -16 26 -8 Z" fill="${C.t}" fill-opacity=".22" stroke="${C.t}" stroke-width="2.2"/>`, 0, fl);
+const dog = (x, y, s = 1, fl = 1) => `<g transform="translate(${x} ${y}) scale(${s * fl} ${s})"><ellipse cy="-28" rx="30" ry="13" fill="${C.i0}" stroke="${C.a}" stroke-width="2"/><circle cx="34" cy="-36" r="10" fill="${C.i0}" stroke="${C.a}" stroke-width="2"/><circle cx="38" cy="-38" r="2.4" fill="${C.a}"/><path d="M-18 -18 L-22 0 M-6 -17 L-6 0 M10 -17 L14 0 M22 -20 L30 0" stroke="${C.a}" stroke-width="3" stroke-linecap="round"/><path d="M-22 -38 L-16 -52 L-8 -40 L0 -54 L8 -41 L16 -52 L20 -38" fill="none" stroke="${C.a}" stroke-width="1.8"/></g>`;
+const drone = (x, y) => `<g transform="translate(${x} ${y})"><path d="M0 11 L-9 44 L9 44Z" fill="${C.h}" opacity=".12"/><circle r="11" fill="${C.i1}" stroke="${C.h}" stroke-width="2"/><circle r="3.2" fill="${C.a}"/><path d="M-20 0 H-12 M12 0 H20" stroke="${C.h}" stroke-width="2"/></g>`;
+const soldier = (x, y = 250, s = 1, fl = 1) => `<g transform="translate(${x} ${y}) scale(${s * fl} ${s})"><path d="M-26 0 L-30 -60 L-18 -98 L18 -98 L30 -60 L26 0Z" fill="#1a1530" stroke="${C.a}" stroke-width="2.2"/><rect x="-14" y="-84" width="28" height="7" fill="${C.a}"/><path d="M-34 -72 L-56 -50 L-34 -18Z" fill="${C.a}" fill-opacity=".22" stroke="${C.a}" stroke-width="2"/></g>`;
+const rings = (x, y, col, n = 4, gap = 16) => `<g fill="none" stroke="${col}">${Array.from({ length: n }, (_, k) => `<circle cx="${x}" cy="${y}" r="${14 + k * gap}" stroke-opacity="${0.75 - k * 0.15}" stroke-width="2"/>`).join("")}</g>`;
+const ghost = (x, y = 250, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" opacity=".6"><circle cy="-98" r="11" fill="none" stroke="${C.g}" stroke-dasharray="3 3"/><path d="${BODY}" fill="none" stroke="${C.g}" stroke-dasharray="3 3"/></g>`;
+const eyes = (x, y) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${C.a}"/><circle cx="${x + 9}" cy="${y}" r="2.6" fill="${C.a}"/>`;
+const rexa = (x, y = 250, s = 1) => `<g>${[-10, -40, -70].map((d, k) => `<path d="M${x + 40} ${y + d - 30} H${x + 130 + k * 20}" stroke="${C.a}" stroke-opacity=".4" stroke-width="2"/>`).join("")}${P(x, y, s, C.a, `<path d="M-14 -70 L-70 -108 M-14 -52 L-76 -38" stroke="${C.a}" stroke-width="3.5" stroke-linecap="round"/>`, -8, -1)}</g>`;
+const zerka = (x, y = 250, s = 1, crack = 0) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-44 0 L-38 -100 L-66 -120 L-30 -144 L30 -144 L66 -120 L38 -100 L44 0Z" fill="#240d18" stroke="${C.a}" stroke-width="2.5"/><circle cy="-164" r="17" fill="#240d18" stroke="${C.a}" stroke-width="2.5"/><rect x="-10" y="-167" width="20" height="4" fill="${C.a}"/><circle cy="-92" r="24" fill="url(#gA)"/><circle cy="-92" r="9" fill="#240d18" stroke="${C.a}" stroke-width="2"/>${crack ? `<path d="M-30 -140 L-14 -110 L-26 -80 L-8 -50 M30 -140 L18 -108 L30 -76" stroke="${C.h}" fill="none" stroke-width="2"/>` : ""}</g>`;
+const boss = (x, y, s = 1, op = 1) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${op}"><path d="M-70 0 L-58 -120 L-92 -150 L-40 -170 L40 -170 L92 -150 L58 -120 L70 0Z" fill="#1a0a16" stroke="${C.a}" stroke-width="2.5"/><circle cy="-196" r="24" fill="#1a0a16" stroke="${C.a}" stroke-width="2.5"/><path d="M-22 -214 L-30 -246 L-10 -222 L0 -252 L10 -222 L30 -246 L22 -214" fill="${C.a}" opacity=".8"/><rect x="-14" y="-200" width="28" height="5" fill="${C.a}"/><circle cy="-112" r="32" fill="url(#gA)"/><circle cy="-112" r="12" fill="#1a0a16" stroke="${C.a}" stroke-width="2"/>${[-26, 0, 26].map((dx) => `<circle cx="${dx}" cy="-66" r="4" fill="${C.a}"/>`).join("")}</g>`;
+const core = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r * 2.4}" fill="url(#gA)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#2a0f1a" stroke="${C.a}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="${r * 0.45}" fill="${C.a}"/>`;
+const wp = (y, amp, x0 = 0, w = 720) => { let x = (x0 % 204) - 204, d = `M${x} ${y}`; while (x < w + 20) { for (let b = 0; b < 3; b++) { d += ` Q${x + 9} ${y - amp} ${x + 18} ${y} T${x + 36} ${y}`; x += 36; } d += ` L${x + 96} ${y}`; x += 96; } return d; };
+const tunnel = () => { let s = `<rect width="720" height="300" fill="${C.i0}"/>`; for (let k = 0; k < 6; k++) { const hw = 360 - k * 58, hh = 150 - k * 24; s += `<rect x="${360 - hw}" y="${130 - hh}" width="${hw * 2}" height="${hh * 2}" fill="none" stroke="${C.i2}" stroke-width="2"/><circle cx="${360 - hw + 10}" cy="${130 - hh + 10}" r="3" fill="${C.m}"/><circle cx="${360 + hw - 10}" cy="${130 - hh + 10}" r="3" fill="${C.m}"/>`; } return s + `<path d="M0 0 L360 130 M720 0 L360 130 M0 300 L360 130 M720 300 L360 130" stroke="${C.i2}" stroke-width="2"/><path d="M300 300 L350 140 M420 300 L370 140" stroke="${C.g}" stroke-opacity=".4" stroke-width="3"/>` + ground(); };
+const shop = () => `<rect y="0" width="720" height="260" fill="${C.i1}" opacity=".9"/><rect x="470" y="50" width="150" height="110" fill="#2a1230"/><ellipse cx="545" cy="150" rx="70" ry="30" fill="url(#gA)"/><path d="M470 50 H620 V160 H470Z M545 50 V160 M470 105 H620" fill="none" stroke="${C.i2}" stroke-width="4"/><line x1="250" y1="0" x2="250" y2="60" stroke="${C.g}"/><path d="M232 60 L268 60 L284 84 L216 84Z" fill="${C.m}"/><polygon points="216,84 284,84 360,250 140,250" fill="url(#gM)" opacity=".3"/><rect x="40" y="70" width="110" height="6" fill="${C.i2}"/><rect x="50" y="52" width="16" height="18" fill="${C.i2}"/><rect x="80" y="44" width="22" height="26" fill="${C.i2}"/><circle cx="90" cy="215" r="28" fill="none" stroke="${C.i2}" stroke-width="10" stroke-dasharray="8 6"/>` + ground();
+const gauge = (x, y, r, v) => { const pt = (p, k = 1) => [x - r * k * Math.cos(Math.PI * p), y - r * k * Math.sin(Math.PI * p)].map((n) => n.toFixed(1)); const [ax, ay] = pt(0), [bx, by] = pt(0.8), [cx, cy] = pt(1), [nx, ny] = pt(v, 0.85); return `<circle cx="${x}" cy="${y}" r="${r + 28}" fill="${C.i0}" opacity=".6"/><path d="M${ax} ${ay} A${r} ${r} 0 0 1 ${bx} ${by}" fill="none" stroke="${C.h}" stroke-width="10" stroke-linecap="round"/><path d="M${bx} ${by} A${r} ${r} 0 0 1 ${cx} ${cy}" fill="none" stroke="${C.a}" stroke-width="10" stroke-linecap="round"/><line x1="${x}" y1="${y}" x2="${nx}" y2="${ny}" stroke="#e8eef3" stroke-width="4" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="8" fill="#e8eef3"/><text x="${x}" y="${y + 30}" text-anchor="middle" fill="${C.g}" font-size="14" font-family="Noto Sans KR, sans-serif">80% 이상은 위험</text>`; };
+const orb = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r * 2}" fill="${c}" opacity=".18"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const fire = (x, y, r) => `<path d="M${x + r} ${y} L${x + r * 7} ${y - r * 0.6} L${x + r} ${y + r}Z" fill="${C.a}" opacity=".3"/><circle cx="${x}" cy="${y}" r="${r * 1.9}" fill="url(#gA)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#ffd0d8"/>`;
+const doorWay = () => `<ellipse cx="520" cy="252" rx="170" ry="30" fill="url(#gA)"/><rect x="420" y="40" width="200" height="212" fill="${C.i1}" stroke="${C.i2}" stroke-width="4"/><path d="M520 40 V252" stroke="${C.i2}" stroke-width="3"/><rect x="515" y="40" width="10" height="212" fill="${C.a}"/>`;
+const elevator = () => `<ellipse cx="560" cy="50" rx="130" ry="44" fill="url(#gA)"/><rect x="500" y="60" width="120" height="190" fill="${C.i0}" stroke="${C.i2}" stroke-width="3"/><rect x="520" y="72" width="80" height="178" fill="${C.m}" opacity=".5"/><rect x="500" y="60" width="22" height="190" fill="${C.i1}"/><rect x="598" y="60" width="22" height="190" fill="${C.i1}"/>`;
+const throne = () => `<path d="M410 250 V84 Q500 6 590 84 V250Z" fill="${C.i1}" stroke="${C.a}" stroke-opacity=".4" stroke-width="2"/><rect x="390" y="236" width="220" height="14" fill="${C.i2}"/><rect x="410" y="222" width="180" height="14" fill="${C.i2}"/>`;
+const crossLines = (x1, x2, y) => `<path d="M${x1} ${y} Q${(x1 + x2) / 2} ${y - 70} ${x2} ${y}" fill="none" stroke="${C.h}" stroke-width="2.5"/><path d="M${x1 + 20} ${y + 20} Q${(x1 + x2) / 2} ${y - 36} ${x2 - 20} ${y + 20}" fill="none" stroke="${C.m}" stroke-width="2.5" stroke-opacity=".8"/>`;
+const screen = (x, y, w, h, inner) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C.i0}" stroke="${C.i2}" stroke-width="4"/><svg x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}">${inner}</svg>`;
+
+const SC = [
+  /* 1 */ () => bg(0) + stars() + ship(360, 84, 1.15) + beam(250, 116, 100) + city() + ground() + hero(620, 250, 1, 0.8),
+  /* 2 */ () => bg(0) + tunnel() + dog(210, 250, 1.5) + dog(340, 250, 1.25) + hero(580, 250, 1.35, 1.2),
+  /* 3 */ () => bg(0) + stars() + city(1, 1) + boss(360, 292, 1, 0.22) + ground() + hero(560, 250, 1, 0.3, 14),
+  /* 4 */ () => bg(0) + `<rect width="720" height="300" fill="${C.i1}"/>` + screen(190, 30, 340, 180, `<rect width="340" height="180" fill="#150f22"/>` + `<g transform="translate(110 56) scale(.5)">${ship(0, 0, 1).replace(/^<g[^>]*>/, "<g>")}</g><path d="${wp(150, 14, 0, 340)}" fill="none" stroke="${C.a}" stroke-width="2.5"/>`) + ground() + hero(120, 250, 1.1, 0.4) + ghost(600, 250, 1) + ghost(650, 250, 0.9) + ghost(560, 250, 0.85),
+  /* 5 */ () => bg(0) + stars() + ship(170, 52, 0.6) + city(1, 1) + ground() + boss(520, 250, 0.9) + hero(170, 250, 1, 0.5, -10),
+  /* 6 */ () => bg(1) + shop() + mentor(470, 250, 1.25, -1) + hero(210, 250, 1, 0, 78),
+  /* 7 */ () => bg(1) + shop() + rings(300, 190, C.h, 4, 22) + hero(300, 250, 0.9, 1.2) + mentor(560, 250, 1.1, -1),
+  /* 8 */ () => bg(1) + shop() + hero(400, 250, 1.25, 0.2) + `<path d="M440 120 q8 -26 0 -50" stroke="${C.g}" stroke-opacity=".4" fill="none"/>`,
+  /* 9 */ () => bg(1) + shop() + screen(280, 40, 180, 110, `<rect width="180" height="110" fill="#150f22"/><circle cx="90" cy="38" r="24" fill="url(#gA)"/><circle cx="90" cy="38" r="9" fill="${C.a}"/><path d="${wp(88, 10, 0, 180)}" fill="none" stroke="${C.a}" stroke-width="2"/>`) + hero(230, 250, 1.1, 0.5) + mentor(520, 250, 1.2, -1),
+  /* 10 */ () => bg(1) + ground() + crossLines(250, 470, 170) + hero(220, 250, 1.2, 1) + mentor(500, 250, 1.2, -1),
+  /* 11 */ () => bg(2) + ground() + [[150, 70], [260, 50], [380, 80], [490, 52], [600, 72], [330, 140], [440, 150]].map(([x, y]) => drone(x, y)).join("") + hero(360, 250, 1.1, 1.3),
+  /* 12 */ () => bg(2) + ground() + hero(170, 250, 1.3, 1) + `<path d="M213 156 q60 -2 120 40" stroke="${C.h}" stroke-opacity=".5" fill="none" stroke-dasharray="4 5"/>` + gauge(500, 220, 110, 0.62),
+  /* 13 */ () => bg(2) + ground() + minjae(120, 250, 1.1, 1) + hero(320, 250, 1.2, 0.9) + yuna(520, 250, 1.1, -1),
+  /* 14 */ () => bg(3) + stars() + ship(380, 70, 0.9) + city(1) + ground() + soldier(520, 250, 0.7) + soldier(610, 250, 0.7, -1) + hero(110, 250, 0.7, 0.3) + yuna(170, 250, 0.7) + `<rect x="60" y="222" width="180" height="28" fill="${C.i1}" stroke="${C.i2}"/>`,
+  /* 15 */ () => bg(2) + ground() + mentor(250, 250, 1.3) + hero(470, 250, 1.3, 1.2, 0, C.h, -1) + `<circle cx="330" cy="165" r="40" fill="url(#gM)"/><path d="M290 180 L370 160" stroke="${C.m}" stroke-width="4" stroke-linecap="round"/>`,
+  /* 16 */ () => bg(3) + `<rect y="60" width="720" height="190" fill="${C.i1}" opacity=".6"/>` + ground() + soldier(430, 250, 1) + soldier(530, 250, 1) + soldier(630, 250, 1) + minjae(70, 250, 0.95) + hero(160, 250, 1.05, 0.9) + yuna(250, 250, 0.95),
+  /* 17 */ () => bg(3) + ground() + rings(520, 140, C.a, 5, 18) + rings(620, 90, C.a, 3, 18) + rings(440, 80, C.a, 3, 16) + eyes(512, 140) + yuna(250, 250, 1.2) + hero(130, 250, 1, 0.8) + minjae(60, 250, 0.9),
+  /* 18 */ () => bg(3) + ground() + [380, 450, 520, 590].map((x) => ghost(x, 250, 1)).join("") + eyes(360, 120) + eyes(470, 100) + eyes(600, 120) + hero(160, 250, 1.2, 0.5),
+  /* 19 */ () => bg(3) + ground() + rexa(540, 250, 1.15) + minjae(330, 250, 1.15, 1, 1) + hero(150, 250, 1.1, 1) + `<path d="M390 140 Q440 200 390 260" fill="none" stroke="${C.t}" stroke-opacity=".5" stroke-width="3"/>`,
+  /* 20 */ () => bg(4) + ground() + elevator() + P(90, 250, 0.8, C.t, "", 0, 1).replace("<g ", "<g ") + hero(190, 250, 0.8, 0.2) + yuna(290, 250, 0.8),
+  /* 21 */ () => bg(4) + ground() + zerka(560, 250, 1.1) + hero(190, 250, 1.15, 1.1) + `<g opacity=".7">${hero(360, 250, 1.15, 1.1, 0, C.a, -1)}</g>`,
+  /* 22 */ () => bg(4) + ground() + hero(150, 250, 1.1, 1) + `<g opacity=".7">${hero(570, 250, 1.1, 1, 0, C.a, -1)}</g>` + `<svg x="220" y="70" width="280" height="70"><path d="${wp(35, 24, 0, 280)}" fill="none" stroke="${C.h}" stroke-width="2.5"/><path d="${wp(35, -24, 0, 280)}" fill="none" stroke="${C.a}" stroke-width="2.5" stroke-opacity=".85"/></svg><path d="M540 160 l14 -24 l-10 -8 l16 -22" stroke="${C.h}" fill="none" stroke-width="2"/>`,
+  /* 23 */ () => bg(4) + ground() + zerka(520, 250, 1.3) + hero(180, 250, 1.05, 0.2, 14) + `<path d="M450 120 L300 150" stroke="${C.a}" stroke-width="4" stroke-linecap="round"/><circle cx="296" cy="152" r="10" fill="none" stroke="${C.a}"/>`,
+  /* 24 */ () => bg(4) + ground() + zerka(520, 250, 1.25, 1) + hero(150, 250, 1.1, 1.3) + `<svg x="215" y="120" width="260" height="60"><path d="${wp(30, 16, 0, 260)}" fill="none" stroke="${C.h}" stroke-width="2.5"/></svg>`,
+  /* 25 */ () => bg(5) + stars() + ground() + doorWay() + minjae(90, 250, 1, 1) + hero(210, 250, 1.15, 0.9) + yuna(330, 250, 1, -1) + `<path d="M246 140 L246 262" stroke="${C.m}" stroke-width="4" stroke-linecap="round"/><circle cx="246" cy="138" r="12" fill="url(#gM)"/>`,
+  /* 26 */ () => bg(5) + ground() + throne() + boss(500, 222, 0.82) + [[300, 60, C.h], [360, 110, C.a], [660, 70, C.m], [610, 150, C.v], [330, 180, C.t]].map(([x, y, c]) => orb(x, y, 7, c)).join("") + minjae(70, 250, 0.8) + hero(150, 250, 0.9, 0.5) + yuna(230, 250, 0.8),
+  /* 27 */ () => bg(5) + ground() + boss(640, 250, 0.7) + fire(520, 120, 12) + fire(450, 180, 9) + fire(560, 200, 8) + orb(480, 90, 6, C.v) + orb(400, 150, 6, C.m) + minjae(330, 250, 1.2, 1, 1) + hero(190, 250, 1, 0.9) + yuna(80, 250, 1),
+  /* 28 */ () => bg(5) + `<rect y="270" width="720" height="30" fill="${C.i0}"/>` + core(360, 100, 34) + [290, 330, 370].map((x) => `<circle cx="${x}" cy="196" r="7" fill="${C.h}"/>`).join("") + `<circle cx="450" cy="196" r="9" fill="none" stroke="${C.m}" stroke-width="2" stroke-dasharray="3 3"/><path d="M290 196 H370" stroke="${C.h}" stroke-opacity=".3"/><text x="360" y="232" text-anchor="middle" fill="${C.g}" font-size="14" font-family="Noto Sans KR, sans-serif">하나 · 둘 · 셋 · 쉼 (1.8초)</text>` + P(260, 300, 0.5, C.v, "", 0, 1) + hero(360, 300, 0.55, 0.6, 0, C.h, 1) + P(460, 300, 0.5, C.t, "", 0, 1),
+  /* 29 */ () => bg(5) + ground() + `<g stroke="${C.a}" stroke-width="2" fill="none" stroke-opacity=".6"><path d="M60 80 l20 20 l-20 20 l20 20 l-20 20"/><path d="M640 70 l-20 20 l20 20 l-20 20 l20 20"/><path d="M200 40 l30 12 l-30 12 l30 12"/></g>` + hero(240, 250, 1.35, 0.8) + mentor(500, 250, 1.3, -1, 0.35) + `<svg x="330" y="120" width="120" height="40"><path d="${wp(20, 10, 0, 120)}" fill="none" stroke="${C.h}" stroke-width="2.5"/></svg>`,
+  /* 30 */ () => bg(6) + `<rect x="338" y="0" width="44" height="252" fill="url(#gH)" opacity=".7"/>` + ship(360, 70, 1.1) + city() + ground() + core(360, 232, 10) + hero(250, 250, 1.2, 1.2) + `<path d="M290 168 L290 258" stroke="${C.m}" stroke-width="4" stroke-linecap="round"/>`,
+  /* 31 (ending) */ () => bg(6) + `<circle cx="360" cy="235" r="170" fill="url(#gM)" opacity=".5"/>` + city() + ground() + mentor(240, 250, 1.25) + minjae(330, 250, 1.1) + hero(430, 250, 1.2, 0.6) + yuna(530, 250, 1.1, -1),
+];
+const art = (i) => `<svg viewBox="0 0 720 300" role="img" aria-label="장면 일러스트">${SC[i]()}</svg>`;
+
+const ACTS = ["침공", "스승", "각성", "부하들", "중간 보스", "최후의 결전"];
+const KEY = "gongjin-checkpoint";
+let st = { i: 0, cp: 0, fails: 0, view: "start", picked: null, order: [], isTyping: false };
+let typeTimer = null;
+
+try { st.cp = Math.min(25, Math.max(0, parseInt(localStorage.getItem(KEY) || "0", 10) || 0)); } catch (e) {}
+function saveCp(n) { st.cp = n; try { localStorage.setItem(KEY, String(n)); } catch (e) {} }
+function clearCp() { st.cp = 0; try { localStorage.removeItem(KEY); } catch (e) {} }
+
+const app = document.getElementById("app");
+
+function shuffle(a) {
+  a = a.slice();
+  for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; }
+  return a;
+}
+function heroPower(n) { return n <= 5 ? 6 + n : Math.round(12 + (n - 5) * 3.4); }
+
+function wave() {
+  let d = "M0 30";
+  for (let p = 0; p < 6; p++) {
+    const x0 = p * 240;
+    for (let b = 0; b < 3; b++) {
+      const x = x0 + b * 40;
+      d += ` L${x} 30 Q${x + 10} 6 ${x + 20} 30 T${x + 40} 30`;
+    }
+    d += ` L${x0 + 240} 30`;
+  }
+  return `<svg class="wave" viewBox="0 0 720 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g><path d="${d}" fill="none" stroke="#62c9ff" stroke-width="2.5" stroke-linecap="round"/></g></svg>`;
+}
+
+function hud() {
+  const n = st.i + 1;
+  let rail = "";
+  for (let g = 0; g < 6; g++) {
+    let segs = "";
+    for (let s = 0; s < 5; s++) {
+      const idx = g * 5 + s;
+      const cls = idx < st.i ? "done" : idx === st.i ? "cur" : "";
+      segs += `<i class="seg ${cls}"></i>`;
+    }
+    rail += `<div class="grp">${segs}</div>`;
+    if (g < 5) rail += `<i class="flag ${st.cp >= (g + 1) * 5 ? "saved" : ""}" title="체크포인트 ${(g + 1) * 5}"></i>`;
+  }
+  const hp = heroPower(Math.min(n, 30));
+  const sndText = soundEnabled ? "🔊 ON" : "🔇 OFF";
+  const sndCls = soundEnabled ? "" : " muted";
+
+  return `<header class="hud" id="hudHeader">
+    <div class="hud-top">
+      <span class="brand">공진자</span>
+      <div class="hud-right">
+        <span class="act">ACT ${Math.floor(st.i / 5) + 1} · <b>${ACTS[Math.floor(st.i / 5)]}</b> · ${n} / 30</span>
+        <button class="btn-sound${sndCls}" data-act="sound" title="사운드 켜기/끄기">${sndText}</button>
+      </div>
+    </div>
+    <div class="rail" aria-hidden="true">${rail}</div>
+    <div class="power">
+      <span>하준</span><div class="bar"><i class="h" style="width:${hp}%"></i></div><span>${hp}</span>
+      <span>칼바라크</span><div class="bar"><i class="b"></i></div><span>100</span>
+    </div>
+  </header>`;
+}
+
+function renderHudOnly() {
+  const h = document.getElementById("hudHeader");
+  if (h && st.view === "stage") {
+    h.outerHTML = hud();
+  }
+}
+
+function startView() {
+  const resume = st.cp > 0
+    ? `<button class="btn primary" data-act="resume">이어하기 · 스테이지 ${st.cp + 1}부터</button><button class="btn" data-act="new">처음부터</button>`
+    : `<button class="btn primary" data-act="new">시작하기</button>`;
+  app.innerHTML = `<section class="card">
+    ${wave()}
+    <h1 class="title-big">공진자</h1>
+    <p class="lead">하늘이 갈라진 날, 하준은 자신의 힘으로는 이길 수 없는 적과 마주한다. 선택이 이야기를 만든다. 옳은 선택만이 다음 스테이지로 이어진다.</p>
+    <ul class="rules">
+      <li><b>30</b>스테이지, 선택은 매번 3개</li>
+      <li><b>5</b>스테이지마다 체크포인트 저장</li>
+      <li><b>1</b>번 틀리면 마지막 체크포인트로</li>
+    </ul>
+    <div class="row">${resume}</div>
+  </section>`;
+}
+
+/* 3번: 타자기 효과(Typewriter) 적용 */
+function runTypewriter(targetEl, fullHtml, rawText) {
+  if (typeTimer) clearInterval(typeTimer);
+  st.isTyping = true;
+  
+  let charIdx = 0;
+  const speed = 18; // 글자당 밀리초
+  const step = 2;   // 한 틱당 글자 수
+
+  targetEl.innerHTML = `<span class="type-text"></span><span class="typing-cursor"></span>`;
+  const textSpan = targetEl.querySelector(".type-text");
+
+  typeTimer = setInterval(() => {
+    charIdx += step;
+    if (charIdx >= rawText.length) {
+      clearInterval(typeTimer);
+      typeTimer = null;
+      st.isTyping = false;
+      targetEl.innerHTML = fullHtml;
+    } else {
+      textSpan.textContent = rawText.slice(0, charIdx);
+    }
+  }, speed);
+}
+
+function skipTypewriter() {
+  if (st.isTyping && typeTimer) {
+    clearInterval(typeTimer);
+    typeTimer = null;
+    st.isTyping = false;
+    const sceneEl = document.getElementById("sceneText");
+    if (sceneEl) {
+      sceneEl.innerHTML = paras(S[st.i][1]);
+    }
+  }
+}
+
+function stageView() {
+  const d = S[st.i];
+  const n = st.i + 1;
+  if (!st.order.length) {
+    st.order = shuffle([{ t: d[3], ok: true, r: d[4] }, { t: d[5], ok: false, r: d[6] }, { t: d[7], ok: false, r: d[8] }]);
+  }
+  const picked = st.picked;
+  const choices = st.order.map((c, k) => {
+    let cls = "choice";
+    if (picked !== null) cls += k === picked ? (c.ok ? " pick-ok" : " pick-bad") : "";
+    return `<button class="${cls}" data-pick="${k}" ${picked !== null ? "disabled" : ""}><span class="k">${k + 1}</span><span>${c.t}</span></button>`;
+  }).join("");
+
+  let result = "";
+  if (picked !== null) {
+    const c = st.order[picked];
+    if (c.ok) {
+      const isCp = n % 5 === 0 && n < 30;
+      const last = n === 30;
+      result = `<div class="result" role="status"><span class="tag">정답 · 스테이지 ${n} 클리어</span><div class="txt">${paras(c.r)}</div>
+        ${isCp ? `<span class="saved-note">체크포인트 저장됨 · 스테이지 ${n + 1}부터 다시 시작할 수 있어요</span>` : ""}
+        <div class="row"><button class="btn primary" data-act="next" id="nextBtn">${last ? "결말 보기" : "다음 스테이지 (Space)"}</button></div></div>`;
+    } else {
+      const back = st.cp > 0
+        ? `<button class="btn danger" data-act="resume" id="nextBtn">체크포인트에서 다시 · 스테이지 ${st.cp + 1}</button><button class="btn" data-act="new">처음부터</button>`
+        : `<button class="btn danger" data-act="new" id="nextBtn">처음부터 다시</button>`;
+      result = `<div class="result bad" role="status"><span class="tag">틀린 선택 · GAME OVER</span><div class="txt">${paras(c.r)}</div><div class="row">${back}</div></div>`;
+    }
+  }
+
+  app.innerHTML = hud() + `<section class="card" id="mainCard">
+    <div class="art">${art(st.i)}</div>
+    <div class="eyebrow">STAGE ${String(n).padStart(2, "0")}</div>
+    <h2>${d[0]}</h2>
+    <div class="scene" id="sceneText">${picked === null ? "" : paras(d[1])}</div>
+    <div class="skip-hint" id="skipHint" style="${picked === null ? "" : "display:none"}">클릭하거나 키를 누르면 텍스트가 바로 완성됩니다</div>
+    <p class="q">${d[2]}</p>
+    <div class="choices">${choices}</div>
+    ${result}
+  </section>`;
+
+  if (picked === null) {
+    const sceneEl = document.getElementById("sceneText");
+    runTypewriter(sceneEl, paras(d[1]), d[1]);
+  }
+
+  const nb = document.getElementById("nextBtn");
+  if (nb) nb.focus({ preventScroll: false });
+}
+
+function endView() {
+  Sound.ending();
+  app.innerHTML = `<section class="card">
+    <div class="art">${art(30)}</div>
+    <div class="eyebrow">ENDING</div>
+    <h2>침묵하는 하늘</h2>
+    <div class="txt">${paras("사흘 뒤, 지하 시설의 문이 열리고 박 사범이 지팡이 없이 걸어 나온다. 하준은 대답 대신 손을 내민다. 사범이 웃으며 말한다. 박자가 좋더군.")}${paras("서울의 하늘에는 구름만 흐른다. 유나는 다시 노래를 부르고, 민재는 무너진 방벽 자리에 새 방패를 세웠다. 공진은 이제 누구도 혼자 쓰는 힘이 아니다.")}</div>
+    <div class="stats"><div><b>${st.fails}</b>실패한 횟수</div><div><b>30</b>클리어한 스테이지</div></div>
+    <div class="row"><button class="btn primary" data-act="new">다시 플레이</button></div>
+  </section>`;
+}
+
+function render() {
+  if (st.view === "start") startView();
+  else if (st.view === "stage") stageView();
+  else endView();
+}
+
+function pick(k) {
+  if (st.picked !== null || !st.order[k]) return;
+  skipTypewriter();
+  st.picked = k;
+  const c = st.order[k];
+  const n = st.i + 1;
+  const card = document.getElementById("mainCard");
+
+  if (c.ok) {
+    // 1번 & 3번: 정답 효과음 + 청록 펄스 연출
+    Sound.correct();
+    document.body.classList.remove("pulse-cyan", "flash-red");
+    void document.body.offsetWidth;
+    document.body.classList.add("pulse-cyan");
+
+    if (n % 5 === 0 && n < 30) {
+      saveCp(n);
+      setTimeout(() => Sound.checkpoint(), 450);
+    }
+  } else {
+    // 1번 & 3번: 오답 타격음 + 화면 흔들림(Shake) + 붉은 비네트 플래시
+    st.fails++;
+    Sound.wrong();
+    if (card) {
+      card.classList.remove("shake");
+      void card.offsetWidth;
+      card.classList.add("shake");
+    }
+    document.body.classList.remove("pulse-cyan", "flash-red");
+    void document.body.offsetWidth;
+    document.body.classList.add("flash-red");
+  }
+  stageView();
+}
+
+function go(act) {
+  Sound.click();
+  skipTypewriter();
+  if (act === "sound") { toggleSound(); return; }
+  if (act === "new") { if (st.view !== "stage") st.fails = 0; clearCp(); st.i = 0; st.view = "stage"; st.picked = null; st.order = []; }
+  if (act === "resume") { st.i = st.cp; st.view = "stage"; st.picked = null; st.order = []; }
+  if (act === "next") {
+    st.picked = null; st.order = [];
+    if (st.i >= 29) st.view = "end"; else st.i++;
+  }
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// 이벤트 핸들러
+app.addEventListener("click", (e) => {
+  // 타자기 타이핑 중 화면 아무 곳이나 클릭 시 텍스트 즉시 스킵
+  if (st.isTyping) {
+    skipTypewriter();
+  }
+  const p = e.target.closest("[data-pick]");
+  if (p) return pick(+p.dataset.pick);
+  const a = e.target.closest("[data-act]");
+  if (a) go(a.dataset.act);
+});
+
+// 마우스 오버 효과음
+app.addEventListener("mouseover", (e) => {
+  if (e.target.closest(".choice:not(:disabled), .btn")) {
+    Sound.hover();
+  }
+});
+
+// 키보드 조작
+document.addEventListener("keydown", (e) => {
+  if (st.isTyping) {
+    skipTypewriter();
+  }
+  if (st.view === "stage" && st.picked === null && /^[1-3]$/.test(e.key)) {
+    pick(+e.key - 1);
+  } else if (e.code === "Space" || e.code === "Enter") {
+    const nb = document.getElementById("nextBtn");
+    if (nb) {
+      e.preventDefault();
+      nb.click();
+    }
+  }
+});
+
+render();
+</script>
+</body>
+</html>
